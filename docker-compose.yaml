@@ -1,0 +1,47 @@
+services:
+  apache-php:
+    image: php:8.2-apache
+    container_name: lamp_apache
+    ports:
+      - "8080:80"
+    volumes:
+      - ./www:/var/www/html
+    environment:
+      - APACHE_DOCUMENT_ROOT=/var/www/html/public
+    command: >
+      bash -c "a2enmod rewrite &&
+      sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|g' /etc/apache2/sites-available/000-default.conf &&
+      sed -i 's|<Directory /var/www/html>|<Directory /var/www/html/public>|g' /etc/apache2/apache2.conf &&
+      echo '<Directory /var/www/html/public>' >> /etc/apache2/apache2.conf &&
+      echo '    Options Indexes FollowSymLinks' >> /etc/apache2/apache2.conf &&
+      echo '    AllowOverride All' >> /etc/apache2/apache2.conf &&
+      echo '    Require all granted' >> /etc/apache2/apache2.conf &&
+      echo '</Directory>' >> /etc/apache2/apache2.conf &&
+      docker-php-ext-install mysqli pdo pdo_mysql &&
+      apache2-foreground"
+    depends_on:
+      - mysql
+    networks:
+      - lamp_network
+
+  mysql:
+    image: mysql:8
+    container_name: lamp_mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: app_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - lamp_network
+
+networks:
+  lamp_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
