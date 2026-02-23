@@ -1,12 +1,14 @@
 <?php
 
-function registerAutoloader(string $appPath): void
+function registerAutoloader(string $appPath, string $namespace = 'App'): void
 {
-    spl_autoload_register(function ($class) use ($appPath) {
+    $namespace = trim($namespace, '\\');
+
+    spl_autoload_register(function ($class) use ($appPath, $namespace) {
         $prefixes = [
             'Meum\\' => __DIR__,
             'Test\\' => dirname(__DIR__) . '/test',
-            'App\\' => rtrim($appPath, '/'),
+            $namespace . '\\' => rtrim($appPath, '/'),
         ];
 
         foreach ($prefixes as $prefix => $baseDir) {

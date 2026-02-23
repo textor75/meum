@@ -2,15 +2,18 @@
 
 namespace Meum\App;
 
+use Meum\Config\ConfigFactory;
+use Meum\Exception\MeumException;
+use Meum\ORM\DB;
 use Meum\Request\AbstractRequest;
 
 class App
 {
     private static array $stack = [];
 
-    public static function run(?AbstractRequest $request = null): void
+    public static function run(?AbstractRequest $request = null, string $configFactory = ConfigFactory::class): void
     {
-        $app = new Application();
+        $app = new Application($configFactory);
         self::$stack[] = $app;
         
         try {
@@ -20,12 +23,21 @@ class App
         }
     }
 
-    public static function get(): ?Application
+    public static function DB(): DB
     {
-        return empty(self::$stack) ? null : end(self::$stack);
+        return self::get()->db();
     }
 
-    public function __invoke(): ?Application
+    public static function get(): Application
+    {
+        if (empty(self::$stack)) {
+            throw new MeumException('Application is not running');
+        }
+
+        return end(self::$stack);
+    }
+
+    public function __invoke(): Application
     {
         return self::get();
     }
